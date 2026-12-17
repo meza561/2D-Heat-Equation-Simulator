@@ -18,7 +18,7 @@ function expectClose(actual, expected, tolerance, label) {
 }
 
 test('legend gradient matches the colours the canvas actually paints', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/heat');
   const N = 21;
   const { body } = await runSimulation(page, {
     mode: 'fdm', rows: N, cols: N, top: 100, bottom: 0, left: 0, right: 0, alpha: 0.05,
@@ -61,7 +61,7 @@ test('legend gradient matches the colours the canvas actually paints', async ({ 
 });
 
 test('switching colour maps keeps the canvas and legend in sync at the extremes', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/heat');
   const N = 15;
   const { body } = await runSimulation(page, {
     mode: 'fdm', rows: N, cols: N, top: 100, bottom: 0, left: 0, right: 0, alpha: 0.05,

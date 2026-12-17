@@ -8,7 +8,7 @@ const { test, expect } = require('@playwright/test');
 const { runSimulation, setMaterials, setInsulated, setSources } = require('./helpers');
 
 test('history restores materials and insulated edges, not just the basics', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/heat');
 
   const original = {
     mode: 'fdm',
@@ -87,7 +87,7 @@ test('history restores materials and insulated edges, not just the basics', asyn
 });
 
 test('a run still succeeds when localStorage is nearly out of quota', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/heat');
 
   await page.evaluate(() => {
     for (let i = 0; i < 64; i++) {

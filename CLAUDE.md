@@ -9,14 +9,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./run_tests.sh       # build + run heat_tests (54 physics assertions), exits non-zero on failure
 ./run_study.sh        # build + run heat_study (convergence/stability/scaling), render figures/ via make_figures.py
 ./run_ui_tests.sh     # build heat_sim, start a server, run the Playwright suite headless, stop the server
-venv/bin/python -m pytest tests/api -q   # Flask API tests (59): no server, no binary, ~0.1s
+.venv/bin/python -m pytest tests/api -q   # Flask API tests (84): no server, no binary, ~0.1s
 ```
 
 The scripts create `.venv` (they accept a pre-existing `venv` too, but `.venv` is
-what they make) — **this checkout has `venv/`**, which is why the command above
-uses that path. They install `requirements.txt` only. The other two
+what they make), which is the path the commands here use. They install `requirements.txt` only. The other two
 requirement files are opt-in, one-time installs kept out of the runtime set so
-the Docker image ships neither: `venv/bin/pip install -r requirements-test.txt`
+the Docker image ships neither: `.venv/bin/pip install -r requirements-test.txt`
 for pytest, which `tests/api` needs and no script installs for you, and
 `requirements-study.txt` for matplotlib, which `run_study.sh` prompts for when
 the figures step is skipped. CI installs the test one explicitly.
@@ -36,6 +35,8 @@ To invoke the simulator directly instead of through the API:
 Fisher-KPP/Gray-Scott/wave/Schrodinger take their own trailing params instead of boundary temps/sources — see `main.cpp`'s argv parsing for the exact positions.
 
 ## Architecture
+
+**Two pages, one Flask app.** `/` is a portfolio homepage (`web/index.html` + `home.css`/`home.js`) and `/heat` is the simulator (`web/heat.html` + `styles.css`/`script.js`); both are Jinja templates rendered with `SITE_URL`, and the catch-all 301s their raw file names to those routes. The homepage's font and KaTeX are self-hosted under `web/fonts/` and `web/vendor/katex/` so the CSP stays `'self'`-only — don't reintroduce a CDN without widening it deliberately. `web/resume.pdf` is served as-is at `/resume.pdf`. Simulator pages use root-absolute asset paths so `/heat/` works too.
 
 **Three-tier, one run per file.** `server.py` (Flask) shells out to the compiled `./heat_sim` binary per request (`subprocess.run`, 300s timeout) rather than linking it as a library. Every run gets its own `runs/<run_id>.db` and `runs/<run_id>.json`, named by a uuid4 the `/run` handler generates and passes to the binary as `--run-id=`. That replaced an earlier design where every run wrote one shared `heat_sim.db` and `latest_heatmap.json`, which is why the binary still accepts no `--run-id` and falls back to that shared pair (the CI smoke test and by-hand invocations rely on it).
 
@@ -60,8 +61,8 @@ Fisher-KPP/Gray-Scott/wave/Schrodinger take their own trailing params instead of
 Three suites, three CI jobs (`.github/workflows/ci.yml`), each covering a different layer:
 
 - **`tests.cpp` → `heat_tests`** (54 checks) — the physics. Every assertion is a value theory fixes independently of the code (exact analytical temperatures, convergence orders, the F = 1/4 threshold, conservation laws, the wave CFL limit, Schrodinger norm conservation and the free-packet spreading law), so it's the suite to re-run after any change to `simulation.hpp`, `reaction.hpp`, `wave.hpp`, `schrodinger.hpp` or `tridiagonal.hpp`.
-- **`tests/api/` (pytest, 59 tests)** — the Flask layer in isolation: clamping, `/frames`, `GET /run?time=`'s snap-to-nearest-earlier-frame, `POST /run`'s error branches with `subprocess.run` mocked, per-run isolation and `run_id` validation (including a path-traversal attempt), the retention sweep, the rate limiter's JSON 429, and the deployment routes and security headers. Needs no server and no compiled binary. The fixture `chdir`s into a tmp dir, because `server.py` resolves `runs/` relative to the working directory — keep it that way, or tests start writing into the real `runs/`. It also disables the limiter, whose counter is process-global and would otherwise be consumed across unrelated tests. Because the handler generates the `run_id` itself, the mocked `subprocess.run` parses `--run-id=` out of argv and writes the JSON where the real binary would.
-- **`tests/ui/` (Playwright, Node, 19 tests)** — the frontend end to end against a real server: every simulation mode (including one per Schrodinger potential), the timeline indexing real stored frames by `run_id`, the legend gradient matching what the canvas paints, hover mapping on a non-square grid, history round-tripping, console errors, and narrow-viewport overflow.
+- **`tests/api/` (pytest, 84 tests)** — the Flask layer in isolation: clamping, `/frames`, `GET /run?time=`'s snap-to-nearest-earlier-frame, `POST /run`'s error branches with `subprocess.run` mocked, per-run isolation and `run_id` validation (including a path-traversal attempt), the retention sweep, the rate limiter's JSON 429, and the deployment routes and security headers. Needs no server and no compiled binary. The fixture `chdir`s into a tmp dir, because `server.py` resolves `runs/` relative to the working directory — keep it that way, or tests start writing into the real `runs/`. It also disables the limiter, whose counter is process-global and would otherwise be consumed across unrelated tests. Because the handler generates the `run_id` itself, the mocked `subprocess.run` parses `--run-id=` out of argv and writes the JSON where the real binary would.
+- **`tests/ui/` (Playwright, Node, 19 tests)** — the simulator at `/heat` end to end against a real server: every simulation mode (including one per Schrodinger potential), the timeline indexing real stored frames by `run_id`, the legend gradient matching what the canvas paints, hover mapping on a non-square grid, history round-tripping, console errors, and narrow-viewport overflow.
 
 Two constraints in the UI suite that are easy to undo by accident:
 

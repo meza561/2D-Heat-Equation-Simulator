@@ -522,8 +522,11 @@ variables are documented in `.env.example`.
 
 | Route | Purpose |
 |---|---|
-| `/robots.txt` | Allows the app, excludes the API routes, points at the sitemap. |
-| `/sitemap.xml` | The one indexable page, at `SITE_URL`. |
+| `/` | Portfolio homepage (`web/index.html`, styled by `home.css`/`home.js`). |
+| `/heat` | The simulator (`web/heat.html`). |
+| `/robots.txt` | Allows the site, excludes the API routes, points at the sitemap. |
+| `/sitemap.xml` | The homepage, simulator and legal pages, at `SITE_URL`. |
+| `/og-home.png` | Homepage social card, a 1200x630 screenshot of `/`. |
 | `/og-image.png` | 1200x630 social card, regenerate with `make_og_image.py`. |
 | `/privacy.html`, `/terms.html` | Static legal pages, linked from the footer. |
 
@@ -595,7 +598,7 @@ discrete maximum principle (no interior extremum).
 - `database.cpp` / `database.hpp`: SQLite persistence for timesteps.
 - `study.cpp`: convergence and stability study.
 - `server.py`: Flask API server.
-- `web/`: Frontend assets (HTML, CSS, JS; `validation.js` renders the study charts).
+- `web/`: Frontend assets: the homepage (`index.html`, `home.css`, `home.js`, `resume.pdf`), the simulator (`heat.html`, `styles.css`, `script.js`; `validation.js` renders the study charts), and self-hosted fonts and KaTeX (`fonts/`, `vendor/katex/`).
 - `make_figures.py`: renders the report figures from the study output.
 - `start.sh`: Unified launch script.
 - `run_study.sh`: builds and runs the study, then renders figures.

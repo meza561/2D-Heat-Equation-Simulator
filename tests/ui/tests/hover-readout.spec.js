@@ -7,7 +7,7 @@ const { test, expect } = require('@playwright/test');
 const { runSimulation, paintedRect, parseLeadingNumber } = require('./helpers');
 
 test('hover readout maps to the correct cell on a non-square grid', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/heat');
   const rows = 24;
   const cols = 160;
   const source = { x: 140, y: 20, temp: 777 };

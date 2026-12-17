@@ -5,7 +5,7 @@ import threading
 import time
 import json
 import uuid
-from flask import Flask, Response, request, jsonify, render_template, send_from_directory
+from flask import Flask, Response, request, jsonify, redirect, render_template, send_from_directory
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -51,9 +51,10 @@ CORS(app, resources={r"/(run|frames|study)": {"origins": [ALLOWED_ORIGIN]}})
 RUN_RATE_LIMIT = os.environ.get('RUN_RATE_LIMIT', '60 per minute')
 limiter = Limiter(get_remote_address, app=app, storage_uri='memory://')
 
-# Security headers. Everything here is served from this origin: the stylesheet,
-# the two scripts, the preview image. The one exception is the favicon, an
-# inline SVG data: URI, which is why img-src has to allow data:.
+# Security headers. Everything is served from this origin, the homepage's font
+# and KaTeX included (self-hosted under web/fonts and web/vendor). The one
+# exception is the favicons, inline SVG data: URIs, which is why img-src has to
+# allow data:.
 Talisman(
     app,
     force_https=IS_PROD,          # off locally, so http://localhost still works
@@ -246,6 +247,12 @@ def index():
     return render_template('index.html', site_url=SITE_URL,
                            analytics_site=ANALYTICS_SITE)
 
+@app.route('/heat', strict_slashes=False)
+def heat():
+    # The simulator page; its API routes below are unchanged.
+    return render_template('heat.html', site_url=SITE_URL,
+                           analytics_site=ANALYTICS_SITE)
+
 @app.route('/robots.txt')
 def robots():
     # The API routes hold no crawlable content; keeping them out saves crawl
@@ -260,18 +267,25 @@ def robots():
 
 @app.route('/sitemap.xml')
 def sitemap():
-    # The simulator and its two legal pages. Everything else is an API route
+    # The homepage, the simulator and its two legal pages. Everything else is an API route
     # or an asset, neither of which belongs in a sitemap.
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
            f'  <url><loc>{SITE_URL}/</loc><changefreq>monthly</changefreq></url>\n'
+           f'  <url><loc>{SITE_URL}/heat</loc><changefreq>monthly</changefreq></url>\n'
            f'  <url><loc>{SITE_URL}/privacy.html</loc><changefreq>yearly</changefreq></url>\n'
            f'  <url><loc>{SITE_URL}/terms.html</loc><changefreq>yearly</changefreq></url>\n'
            '</urlset>\n')
     return Response(xml, mimetype='application/xml')
 
+# The two pages are Jinja templates; served raw by the catch-all they would show
+# unrendered {{ }} tags, so send their file names to the real routes instead.
+TEMPLATE_PAGES = {'index.html': '/', 'heat.html': '/heat'}
+
 @app.route('/<path:path>')
 def static_files(path):
+    if path in TEMPLATE_PAGES:
+        return redirect(TEMPLATE_PAGES[path], code=301)
     return send_from_directory(WEB_DIR, path)
 
 

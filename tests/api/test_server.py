@@ -289,7 +289,7 @@ def test_unknown_page_gets_the_styled_404(client):
     assert res.status_code == 404
     body = res.get_data(as_text=True)
     assert 'That page does not exist' in body
-    assert 'href="/"' in body          # a way back to the simulator
+    assert 'href="/"' in body          # a way back home
 
 
 def test_unknown_api_path_gets_a_json_404(client):
@@ -320,8 +320,41 @@ def test_analytics_is_off_and_csp_stays_closed_by_default(client):
 def test_legal_pages_are_served_and_linked(client):
     for path in ('/privacy.html', '/terms.html'):
         assert client.get(path).status_code == 200
-    body = client.get('/').get_data(as_text=True)
+    body = client.get('/heat').get_data(as_text=True)
     assert 'href="/privacy.html"' in body and 'href="/terms.html"' in body
+
+
+def test_homepage_at_root_and_simulator_at_heat(client):
+    home = client.get('/').get_data(as_text=True)
+    assert 'href="/heat"' in home            # the featured project links out
+    sim = client.get('/heat')
+    assert sim.status_code == 200
+    body = sim.get_data(as_text=True)
+    assert 'id="sim-tab"' in body and 'href="/"' in body
+    # Root-absolute assets: relative ones would break at /heat/.
+    assert 'src="/script.js"' in body and 'href="/styles.css"' in body
+    xml = client.get('/sitemap.xml').get_data(as_text=True)
+    assert f'<loc>{server.SITE_URL}/heat</loc>' in xml
+
+
+def test_heat_tolerates_a_trailing_slash(client):
+    assert client.get('/heat/').status_code == 200
+
+
+def test_template_files_redirect_instead_of_serving_raw_jinja(client):
+    for path, target in (('/index.html', '/'), ('/heat.html', '/heat')):
+        res = client.get(path)
+        assert res.status_code == 301 and res.headers['Location'].endswith(target)
+
+
+def test_csp_is_same_origin_only(client):
+    # Fonts and KaTeX are self-hosted; no third-party host belongs here unless
+    # analytics is switched on.
+    csp = client.get('/').headers['Content-Security-Policy']
+    assert 'https://' not in csp
+    for path in ('/vendor/katex/katex.min.js', '/vendor/katex/katex.min.css',
+                 '/fonts/jetbrains-mono-400.woff2'):
+        assert client.get(path).status_code == 200
 
 
 def test_sitemap_lists_the_legal_pages(client):

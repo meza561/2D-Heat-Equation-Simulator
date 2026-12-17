@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 const { runSimulation, fetchFrameSteps, parseLeadingNumber } = require('./helpers');
 
 test('time slider indexes real stored frames and its label matches them', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/heat');
   const { body } = await runSimulation(page, {
     mode: 'fdm', rows: 20, cols: 20, top: 100, bottom: 0, left: 0, right: 0, alpha: 0.01,
   });

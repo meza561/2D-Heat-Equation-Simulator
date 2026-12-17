@@ -28,7 +28,7 @@ async function expectNoHorizontalOverflow(page, label) {
 test('layout has no horizontal overflow at a narrow viewport', async ({ page }) => {
   await page.route('**/study', (route) => route.fulfill({ path: STUDY_FIXTURE }));
 
-  await page.goto('/');
+  await page.goto('/heat');
   await expectNoHorizontalOverflow(page, 'initial load');
 
   await runSimulation(page, { mode: 'fdm', rows: 24, cols: 160 }); // wide, non-square

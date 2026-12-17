@@ -12,7 +12,7 @@ test('no console errors across a full run of all seven modes', async ({ page }) 
   });
   page.on('pageerror', (err) => errors.push(String(err)));
 
-  await page.goto('/');
+  await page.goto('/heat');
 
   const runs = [
     { mode: 'fdm' },

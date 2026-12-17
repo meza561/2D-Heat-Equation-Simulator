@@ -65,6 +65,13 @@ body {
     font-size: 1.1rem;
 }
 
+.main-header .home-link a {
+    color: var(--primary-emerald);
+    font-size: 0.95rem;
+    text-decoration: none;
+}
+.main-header .home-link a:hover { text-decoration: underline; }
+
 .nav-tabs {
     display: flex;
     justify-content: center;
