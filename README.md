@@ -56,10 +56,10 @@ for them and is exposed in the UI: values of 50 or 500 remain bounded where the
 explicit scheme diverges above 0.25.
 
 **Heat sources.** Any number of cells (up to 32) can be pinned at a fixed
-temperature, acting as persistent heat origins. Each is given as $(x, y, C)$ with
-the origin at the **bottom-left**: $x$ increases to the right, $y$ increases
-upward. The API converts $(x, y)$ into the solver's `[row][col]` indexing, so
-$y = 0$ is the bottom row. Sources apply to FDM only; the analytical solver works
+temperature, acting as persistent heat origins. Each is given as (<i>x</i>, <i>y</i>, <i>C</i>) with
+the origin at the **bottom-left**: <i>x</i> increases to the right, <i>y</i> increases
+upward. The API converts (<i>x</i>, <i>y</i>) into the solver's `[row][col]` indexing, so
+<i>y</i> = 0 is the bottom row. Sources apply to FDM only; the analytical solver works
 from the boundary temperatures alone.
 
 ### PDE-driven (Analytical)
@@ -67,8 +67,7 @@ Computes the exact steady-state solution of Laplace's equation on a rectangle
 by **superposing four single-edge Fourier series**, one per boundary. Each term
 uses the standard form
 
-$$u(x,y) = \sum_{n \text{ odd}} \frac{4T}{n\pi} \sin\!\left(\frac{n\pi x}{L}\right)
-\frac{\sinh(n\pi y / L)}{\sinh(n\pi W / L)}$$
+<p align="center"><img src="docs/equations/laplace-series.svg" alt="u(x,y) = \sum_{n \text{ odd}} \frac{4T}{n\pi} \sin\!\left(\frac{n\pi x}{L}\right) \frac{\sinh(n\pi y / L)}{\sinh(n\pi W / L)}"></p>
 
 with the hyperbolic ratio evaluated in exponential form so that high harmonics
 do not overflow. Superposition is what makes arbitrary boundary combinations
@@ -80,11 +79,11 @@ A different PDE rather than another integrator for the same one: the wave
 equation is **second order in time**, so it oscillates instead of relaxing to a
 steady state.
 
-$$u_{tt} = c^2 \left( u_{xx} + u_{yy} \right)$$
+<p align="center"><img src="docs/equations/wave-equation.svg" alt="u_{tt} = c^2 \left( u_{xx} + u_{yy} \right)"></p>
 
 Time stepping is the central difference (leapfrog)
 
-$$u^{n+1} = 2u^n - u^{n-1} + \nu^2 \nabla_h^2 u^n, \qquad \nu = \frac{c \, \Delta t}{\Delta x}$$
+<p align="center"><img src="docs/equations/leapfrog.svg" alt="u^{n+1} = 2u^n - u^{n-1} + \nu^2 \nabla_h^2 u^n, \qquad \nu = \frac{c \, \Delta t}{\Delta x}"></p>
 
 which reads **two** time levels back, so the solver keeps the previous and
 current displacement grids explicitly - the structural difference from the heat
@@ -92,37 +91,36 @@ and reaction-diffusion classes, which need only one. The scheme is second-order
 in space and time and non-dissipative: it conserves a discrete energy rather
 than damping, so a clamped membrane rings indefinitely.
 
-Starting it needs one special step, since $u^{-1}$ does not exist. Released
-from rest, a Taylor expansion about $t = 0$ gives
+Starting it needs one special step, since <i>u</i><sup>−1</sup> does not exist. Released
+from rest, a Taylor expansion about <i>t</i> = 0 gives
 
-$$u^1 = u^0 + \tfrac{1}{2} \nu^2 \nabla_h^2 u^0$$
+<p align="center"><img src="docs/equations/leapfrog-start.svg" alt="u^1 = u^0 + \tfrac{1}{2} \nu^2 \nabla_h^2 u^0"></p>
 
-The factor of $\tfrac{1}{2}$ is load-bearing: a full leapfrog step at $t = 0$
+The factor of ½ is load-bearing: a full leapfrog step at <i>t</i> = 0
 injects twice the correct initial acceleration and quietly drops the scheme to
 first order. The test suite pins this by measuring the observed order, which
 comes out at 2.00.
 
 | Property | Value |
 |---|---|
-| Stability | CFL: $\nu = c\,\Delta t/\Delta x \le 1/\sqrt{2}$ |
-| Accuracy | O($\Delta t^2$), O($\Delta x^2$) |
+| Stability | CFL: ν = <i>c</i>Δ<i>t</i>/Δ<i>x</i> ≤ 1/√2 |
+| Accuracy | O(Δ<i>t</i><sup>2</sup>), O(Δ<i>x</i><sup>2</sup>) |
 | Edges | fixed (clamped, inverted reflection) or free (Neumann, same-sign) |
 | Initial condition | centred raised-cosine pluck, or a single-cell impulse |
 
-The $1/\sqrt{2}$ limit is **stricter than the 1D value of 1**, because the
+The 1/√2 limit is **stricter than the 1D value of 1**, because the
 five-point Laplacian's largest eigenvalue grows with dimension; the solver
 refuses to step above it rather than filling the database with overflow. As
-with $\alpha$ for heat, $\Delta t$ is derived from the stability limit
-($\nu = 0.5$), so $c$ sets the physical time the run spans rather than the
+with α for heat, Δ<i>t</i> is derived from the stability limit
+(ν = 0.5), so <i>c</i> sets the physical time the run spans rather than the
 distance travelled per frame.
 
 Validation is against the analytical standing mode of a clamped square,
 
-$$u(x,y,t) = \sin\!\left(\frac{m\pi x}{L_x}\right)\sin\!\left(\frac{n\pi y}{L_y}\right)\cos(\omega t),
-\qquad \omega = c\pi\sqrt{(m/L_x)^2 + (n/L_y)^2}$$
+<p align="center"><img src="docs/equations/standing-mode.svg" alt="\begin{gathered} u(x,y,t) = \sin\!\left(\frac{m\pi x}{L_x}\right)\sin\!\left(\frac{n\pi y}{L_y}\right)\cos(\omega t) \\ \omega = c\pi\sqrt{(m/L_x)^2 + (n/L_y)^2} \end{gathered}"></p>
 
-with $m = n = 1$, where the domain centre is the antinode and the centre value
-is exactly $\cos(\omega t)$. The suite tracks it over two full periods and
+with <i>m</i> = <i>n</i> = 1, where the domain centre is the antinode and the centre value
+is exactly cos(ω<i>t</i>). The suite tracks it over two full periods and
 holds the error below 2e-3.
 
 Amplitude is **signed**, unlike temperature or concentration, so the UI paints
@@ -133,22 +131,20 @@ is scrubbed back toward the louder opening frames.
 
 ### Schrodinger equation (Crank-Nicolson)
 The first mode whose state is **complex**. Heat, reaction-diffusion and wave
-all evolve a real field; here the state is $\psi = u + iv$ and what is observed
-is $|\psi|^2$.
+all evolve a real field; here the state is ψ = <i>u</i> + <i>iv</i> and what is observed
+is |ψ|<sup>2</sup>.
 
-$$i \frac{\partial \psi}{\partial t} = -\tfrac{1}{2} \nabla^2 \psi + V(x,y)\,\psi
-\qquad (\hbar = m = 1)$$
+<p align="center"><img src="docs/equations/schrodinger.svg" alt="i \frac{\partial \psi}{\partial t} = -\tfrac{1}{2} \nabla^2 \psi + V(x,y)\,\psi \qquad (\hbar = m = 1)"></p>
 
 Time stepping is Crank-Nicolson, applied as the Cayley transform
 
-$$\psi^{n+1} = \left(I + \tfrac{i\Delta t}{2} H\right)^{-1}
-               \left(I - \tfrac{i\Delta t}{2} H\right) \psi^n$$
+<p align="center"><img src="docs/equations/cayley.svg" alt="\psi^{n+1} = \left(I + \tfrac{i\Delta t}{2} H\right)^{-1} \left(I - \tfrac{i\Delta t}{2} H\right) \psi^n"></p>
 
 **Unitarity is the reason, and it is physics rather than taste.** For Hermitian
-$H$ that transform is *exactly* unitary, so total probability is conserved to
+<i>H</i> that transform is *exactly* unitary, so total probability is conserved to
 rounding error. Forward Euler is not merely less accurate here, it is
 unconditionally **unstable**: its amplification factor is
-$|1 - i E \Delta t| = \sqrt{1 + E^2\Delta t^2} > 1$ for every mode, so
+|1 − <i>iE</i>Δ<i>t</i>| = √(1 + <i>E</i><sup>2</sup>Δ<i>t</i><sup>2</sup>) > 1 for every mode, so
 probability grows out of nothing, fastest at the highest energies. This is the
 opposite of the heat equation, where explicit errors are dissipative and damp
 toward the steady state the solution was heading for anyway — there they hide,
@@ -158,21 +154,21 @@ As with the implicit heat schemes, the 2D solve is split by direction into one
 tridiagonal system per grid line; the Thomas solver is literally the same code,
 extracted to `tridiagonal.hpp` and templated on the scalar type so it serves
 both the real heat sweeps and these complex ones. Splitting normally costs an
-$O(\Delta t^3)$ commutator term, but every potential offered is **separable**,
-$V = V_x(x) + V_y(y)$, so $H_x$ and $H_y$ commute exactly and it costs nothing.
+O(Δ<i>t</i><sup>3</sup>) commutator term, but every potential offered is **separable**,
+<i>V</i> = <i>V<sub>x</sub></i>(<i>x</i>) + <i>V<sub>y</sub></i>(<i>y</i>), so <i>H<sub>x</sub></i> and <i>H<sub>y</sub></i> commute exactly and it costs nothing.
 
 | Property | Value |
 |---|---|
 | Stability | unconditional, and exactly norm-preserving |
-| Accuracy | O($\Delta t^2$), O($\Delta x^2$) |
-| Edges | $\psi = 0$ (hard walls), which is what makes $H$ Hermitian |
-| Potentials | free ($V=0$), infinite square well, harmonic $\tfrac{1}{2}\omega^2 r^2$ |
+| Accuracy | O(Δ<i>t</i><sup>2</sup>), O(Δ<i>x</i><sup>2</sup>) |
+| Edges | ψ = 0 (hard walls), which is what makes <i>H</i> Hermitian |
+| Potentials | free (<i>V</i> = 0), infinite square well, harmonic ½ω<sup>2</sup><i>r</i><sup>2</sup> |
 
-**It stores $|\psi|^2$, not $\psi$.** The probability density is non-negative,
+**It stores |ψ|<sup>2</sup>, not ψ.** The probability density is non-negative,
 so it travels the same 0..max export path, database schema and thermal colour
 key the heat modes already use, rather than needing wave's signed symmetric
 range. The phase is discarded on export — interference still appears, because
-it has already happened in $\psi$ before the modulus is taken, but colouring
+it has already happened in ψ before the modulus is taken, but colouring
 *by* phase would need a second field carried through the database and the JSON.
 That is the obvious extension and is deliberately not built yet.
 
@@ -181,10 +177,10 @@ Three checks pin it, each catching what the others cannot:
 | Check | Holds to |
 |---|---|
 | Norm conservation over 800 steps (unitarity) | < 1e-10 relative |
-| Free packet spreading, $\sigma(t)^2 = \sigma_0^2 + (t/2\sigma_0)^2$ | 0.1% |
-| Square-well ground state stationary in $|\psi|^2$ | rounding error |
+| Free packet spreading, σ(<i>t</i>)<sup>2</sup> = σ<sub>0</sub><sup>2</sup> + (<i>t</i>/2σ<sub>0</sub>)<sup>2</sup> | 0.1% |
+| Square-well ground state stationary in \|ψ\|<sup>2</sup> | rounding error |
 
-The last is exact rather than approximate because $\sin(\pi j/(N-1))$ is an
+The last is exact rather than approximate because sin(π<i>j</i>/(<i>N</i> − 1)) is an
 eigenvector of the *discrete* Laplacian, not just the continuum one. The
 harmonic ground state is only the continuum eigenstate, so on a grid it
 breathes slightly (1.2e-3 of peak) — both are tested, and both carry a negative
@@ -194,19 +190,19 @@ control so a solver that had simply stopped evolving would fail.
 
 The explicit FDM scheme is stable only while the diffusion number
 
-$$F = \frac{\alpha \, \Delta t}{\Delta x^2} \le 0.25$$
+<p align="center"><img src="docs/equations/diffusion-number.svg" alt="F = \frac{\alpha \, \Delta t}{\Delta x^2} \le 0.25"></p>
 
-so $\Delta t$ is **derived from that limit** ($F = 0.2$) rather than fixed:
+so Δ<i>t</i> is **derived from that limit** (<i>F</i> = 0.2) rather than fixed:
 
-$$\Delta t = \frac{0.2 \, \Delta x^2}{\alpha}$$
+<p align="center"><img src="docs/equations/timestep.svg" alt="\Delta t = \frac{0.2 \, \Delta x^2}{\alpha}"></p>
 
-Real elapsed time is $t = \text{step} \times \Delta t$. The solver reports
+Real elapsed time is <i>t</i> = step × Δ<i>t</i>. The solver reports
 `dt` and `saveInterval` in its JSON output, and the time slider steps through
-the frames that were actually stored, from $t = 0$ to the run's convergence
+the frames that were actually stored, from <i>t</i> = 0 to the run's convergence
 time. Because
-$\Delta t$ scales inversely with $\alpha$, a lower diffusivity correctly takes
-*longer* in physical time: $\alpha = 0.01$ spans ~15,300 s while
-$\alpha = 1.0$ spans ~153 s.
+Δ<i>t</i> scales inversely with α, a lower diffusivity correctly takes
+*longer* in physical time: α = 0.01 spans ~15,300 s while
+α = 1.0 spans ~153 s.
 
 ### Storage
 Timesteps are saved every `saveInterval` steps (matching the slider's
@@ -218,9 +214,9 @@ file size.
 
 Diffusivity can vary per cell, so the governing equation is the divergence form
 
-$$u_t = \nabla \cdot (\alpha(x,y) \nabla u)$$
+<p align="center"><img src="docs/equations/divergence-form.svg" alt="u_t = \nabla \cdot (\alpha(x,y) \nabla u)"></p>
 
-not $\alpha \nabla^2 u$ - the two are only equivalent when $\alpha$ is
+not α∇<sup>2</sup><i>u</i> - the two are only equivalent when α is
 constant, and the second gets the flux wrong across a material interface.
 Conductivity at a cell face is the **harmonic mean** of the two adjacent cells,
 which is the standard treatment for a discontinuous coefficient: it reproduces
@@ -246,24 +242,23 @@ suppressed at the boundary, and the fields seed themselves.
 
 ### Fisher-KPP
 
-$$u_t = D \nabla^2 u + r\,u(1-u)$$
+<p align="center"><img src="docs/equations/fisher-kpp.svg" alt="u_t = D \nabla^2 u + r\,u(1-u)"></p>
 
 One species: diffusion plus logistic growth, producing a travelling population
-front. Its asymptotic speed is exactly $c^* = 2\sqrt{Dr}$, which makes it a
+front. Its asymptotic speed is exactly <i>c</i>\* = 2√(<i>Dr</i>), which makes it a
 validation case rather than just a picture - see the table below.
 
-The front is only $\sqrt{D/r}$ wide, so the solver picks $\Delta x$ at a
-quarter of that; at $\Delta x = 1$ the front is thinner than one cell and the
+The front is only √(<i>D</i>/<i>r</i>) wide, so the solver picks Δ<i>x</i> at a
+quarter of that; at Δ<i>x</i> = 1 the front is thinner than one cell and the
 discrete wave does not travel at the continuum speed.
 
 ### Gray-Scott
 
-$$u_t = D_u \nabla^2 u - uv^2 + f(1-u), \qquad
-  v_t = D_v \nabla^2 v + uv^2 - (f+k)v$$
+<p align="center"><img src="docs/equations/gray-scott.svg" alt="\begin{aligned} u_t &amp;= D_u \nabla^2 u - uv^2 + f(1-u) \\ v_t &amp;= D_v \nabla^2 v + uv^2 - (f+k)v \end{aligned}"></p>
 
 Two species with unequal diffusivities - the Turing mechanism. The display
-shows the activator $v$. Named regimes are provided as presets (spots, stripes,
-mazes, coral, solitons, bubbles) because most $(f, k)$ pairs give a blank field;
+shows the activator <i>v</i>. Named regimes are provided as presets (spots, stripes,
+mazes, coral, solitons, bubbles) because most (<i>f</i>, <i>k</i>) pairs give a blank field;
 editing either value switches the dropdown to Custom.
 
 ## Validation
@@ -566,8 +561,8 @@ message and everything else works.
 - `GET /frames`: Lists the step numbers stored for the current run, so the timeline can address exact frames instead of guessing them from the save interval.
 - `GET /study`: Returns the convergence/stability results, or `{"status": "missing", "message": ...}` (still 200) if `./run_study.sh` has not been run.
 
-**Fisher-KPP front speed.** Measured against the exact $c^* = 2\sqrt{Dr}$ for
-$D = 0.2$, $r = 1$ (so $c^* = 0.89443$), over successive time windows:
+**Fisher-KPP front speed.** Measured against the exact <i>c</i>\* = 2√(<i>Dr</i>) for
+<i>D</i> = 0.2, <i>r</i> = 1 (so <i>c</i>\* = 0.89443), over successive time windows:
 
 | Window | Measured c | Relative error |
 |---|---|---|
@@ -577,10 +572,10 @@ $D = 0.2$, $r = 1$ (so $c^* = 0.89443$), over successive time windows:
 | [80, 160] | 0.88196 | 1.39% |
 | [160, 320] | **0.88470** | **1.09%** |
 
-The speed converges monotonically toward $c^*$ **from below**, which is the
-expected behaviour: Bramson's result gives $c(t) \sim c^* - 3/(2\lambda t)$
-with $\lambda = \sqrt{r/D}$, an algebraic $1/t$ correction, so any finite-time
-measurement sits below $c^*$ and closes slowly.
+The speed converges monotonically toward <i>c</i>\* **from below**, which is the
+expected behaviour: Bramson's result gives <i>c</i>(<i>t</i>) ~ <i>c</i>\* − 3/(2λ<i>t</i>)
+with λ = √(<i>r</i>/<i>D</i>), an algebraic 1/<i>t</i> correction, so any finite-time
+measurement sits below <i>c</i>\* and closes slowly.
 
 The study also checks rotational symmetry (exact to machine precision) and the
 discrete maximum principle (no interior extremum).
@@ -602,5 +597,6 @@ discrete maximum principle (no interior extremum).
 - `make_figures.py`: renders the report figures from the study output.
 - `start.sh`: Unified launch script.
 - `run_study.sh`: builds and runs the study, then renders figures.
+
 ## License
 MIT © 2026 Noah Meza. See [LICENSE](LICENSE).
